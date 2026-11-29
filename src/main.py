@@ -1,5 +1,6 @@
 from ingestao import carregar_fornecedores
 from consulta_api import consultar_com_tentativas
+from banco import conectar_banco, criar_tabelas, salvar_resultados
 
 
 def processar_fornecedores(funcao_consulta=consultar_com_tentativas):
@@ -88,9 +89,34 @@ def consulta_simulada(cnpj):
 
 
 if __name__ == "__main__":
-    resultados = processar_fornecedores(consulta_simulada)
+    print("1 - Consulta real")
+    print("2 - Consulta simulada")
+
+    opcao = input("Escolha uma opcao: ")
+
+    if opcao == "1":
+        resultados = processar_fornecedores(consultar_com_tentativas)
+        caminho_banco = "data/fornecedores.db"
+
+    elif opcao == "2":
+        resultados = processar_fornecedores(consulta_simulada)
+        caminho_banco = "data/fornecedores_simulados.db"
+
+    else:
+        print("Opcao invalida.")
+        raise SystemExit
+
+    conexao = conectar_banco(caminho_banco)
+
+    try:
+        criar_tabelas(conexao)
+        salvar_resultados(conexao, resultados)
+
+    finally:
+        conexao.close()
 
     for registro in resultados:
         print(registro["cnpj_padronizado"], registro["status_processamento"])
 
     print("Total de registros:", len(resultados))
+    print("Resultados salvos com sucesso.")
