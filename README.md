@@ -1,77 +1,105 @@
 # Radar Inteligente de Fornecedores
 
-Protótipo para Compras: lê uma amostra CSV, consulta dados cadastrais, identifica pendências, apresenta relatório e permite perguntas simples com IA. O enunciado original está em `DESAFIO.md`.
+Aplicação em Python que automatiza a consulta de dados cadastrais de fornecedores por CNPJ, centralizando os resultados em um painel para a área de Compras.
 
-## Instalação (Python 3.10+)
+## Instalação
 
-Na pasta do projeto, no PowerShell:
+Requisito: Python 3.10 ou superior.
+
+Na raiz do projeto, execute os comandos abaixo no PowerShell:
 
 ```powershell
 python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
+```
+
+Para habilitar o assistente de IA, crie o arquivo `.env`:
+
+```powershell
+Copy-Item .env.example .env
+```
+
+Preencha o arquivo com uma chave da [OpenRouter](https://openrouter.ai/settings/keys):
+
+```env
+OPENROUTER_API_KEY=sua_chave_aqui
+OPENROUTER_MODEL=openrouter/free
+```
+
+O arquivo `.env` não deve ser versionado. O processamento de CNPJs funciona independentemente da chave de IA.
+
+## Execução
+
+```powershell
 .\.venv\Scripts\python.exe -m streamlit run src/dashboard.py
 ```
 
-O primeiro comando cria um ambiente isolado, o segundo instala as dependências nele e o terceiro abre o painel no navegador. Não é necessário ativar o ambiente. Escolha `simulado` para a demonstração offline da BrasilAPI e clique em Processar CSV. O arquivo de entrada é `data/fornecedores.csv`. Para uma consulta real, escolha `real` e processe apenas essa amostra. Também é possível executar pelo terminal:
+O painel utiliza o arquivo `data/fornecedores.csv`, que deve conter a coluna `cnpj` e, opcionalmente, `categoria_informada`.
 
-```powershell
-.\.venv\Scripts\python.exe src/main.py --modo simulado
-.\.venv\Scripts\python.exe -m unittest discover -s tests -v
-```
+Selecione o modo de processamento e clique em **Processar CSV**:
 
-O primeiro comando gera o CSV consolidado; o segundo executa os testes sem chamadas externas.
+- **Simulado:** utiliza respostas fictícias, sem consultar a BrasilAPI.
+- **Real:** consulta os dados cadastrais na BrasilAPI.
 
-## IA
+O painel apresenta o relatório consolidado, os totais por situação de processamento, a distribuição por estado, os registros para revisão, o assistente de IA e a estimativa financeira. O relatório pode ser exportado em CSV.
 
-Copie `.env.example` para `.env` (`Copy-Item .env.example .env` no PowerShell) e preencha `OPENROUTER_API_KEY` com sua chave. O modelo padrão é `openrouter/free`, sujeito à disponibilidade; altere `OPENROUTER_MODEL` se necessário. Não versione `.env`. Reinicie o painel se alterar a configuração.
+## Funcionamento e decisões técnicas
 
-O painel oferece duas perguntas predefinidas: “Quantos fornecedores foram processados?” e “Quais registros precisam de revisão?”. Python seleciona os dados correspondentes da base processada e os envia junto com a pergunta à OpenRouter. A IA escreve a resposta em linguagem natural usando somente esses dados. A chamada acontece apenas quando o usuário clica em “Consultar IA”. A IA não aprova nem reprova fornecedores. Sem chave ou conexão, o painel e os relatórios continuam disponíveis, mas a consulta à IA não funciona.
+| Componente | Funcionamento |
+|---|---|
+| Validação | Remove a formatação do CNPJ, converte letras para maiúsculas e verifica se há 14 caracteres alfanuméricos ASCII. |
+| Duplicidades | Identifica CNPJs repetidos no lote e evita consultas adicionais, sinalizando os registros duplicados. |
+| Consulta à API | Utiliza Requests para obter os dados cadastrais na BrasilAPI e registrar a data e hora da consulta. |
+| Tratamento de falhas | Identifica empresas não encontradas, registra dados incompletos e realiza uma nova tentativa em caso de falha temporária. Ao receber HTTP 429, interrompe as consultas do lote e sinaliza os registros restantes para revisão. |
+| Armazenamento | Utiliza CSV em vez de um banco de dados, por ser suficiente para o volume da amostra. Cada execução substitui o relatório anterior do mesmo modo, evitando o acúmulo de registros. |
+| Interface | Utiliza Streamlit para reunir o processamento e a visualização dos resultados sem precisar de um servidor de API separado. |
+| Inteligência artificial | Envia à OpenRouter apenas os dados necessários para responder às duas perguntas predefinidas. A consulta ocorre mediante solicitação do usuário. |
 
-## Estrutura e decisões
+O assistente utiliza os dados processados para elaborar respostas sobre os totais e os registros que precisam de revisão. As instruções do modelo restringem as respostas aos dados fornecidos, orientam a indicação de informações ausentes e proíbem a aprovação ou reprovação de fornecedores.
 
-- `validacao.py`: remove pontuação e valida 14 caracteres alfanuméricos ASCII, conforme o enunciado. Não verifica dígitos verificadores.
-- `consulta_api.py`: consulta a BrasilAPI, guarda apenas os campos necessários, registra hora UTC, tenta novamente uma vez em falhas temporárias e interrompe o lote em caso de HTTP 429. Contém também respostas fictícias de demonstração.
-- `main.py`: lê o CSV (categoria opcional), identifica duplicados, processa e sobrescreve a saída do modo escolhido. Cada entrada aparece uma vez no relatório, inclusive duplicados sinalizados, mas apenas uma consulta por CNPJ válido distinto por lote. A reexecução não acumula linhas; não preserva histórico.
-- `dashboard.py`: Streamlit apresenta relatório, resumo, distribuição por UF, pendências, IA e benefício. Não requer servidor de API separado.
-- `assistente_ia.py`: envia à OpenRouter uma das duas perguntas predefinidas e somente os dados necessários para respondê-la.
-- `financeiro.py`: funções de cálculo mantidas do projeto original.
-- `tests/test_radar.py`: testes básicos de validação, processamento, reexecução, API simulada, perguntas predefinidas, IA simulada e finanças.
+Os relatórios são armazenados em `data/resultado_simulado.csv` e `data/resultado_real.csv`. Ao abrir o painel, o relatório salvo do modo selecionado é carregado sem uma nova consulta à API.
 
-CSV foi escolhido no lugar de SQLite porque o desafio pede uma amostra pequena e uma saída consolidada, não histórico ou múltiplos usuários. Não são guardados dados de sócios. Resultados reais e simulados são separados. Horário de consulta simulada representa a execução da simulação. Não há consultas para entradas inválidas, duplicadas ou suspensas, então a data fica vazia nesses casos.
+## Estrutura do código
 
-## Amostra de resultado
+| Arquivo | Responsabilidade |
+|---|---|
+| `src/validacao.py` | Padronização e validação dos CNPJs. |
+| `src/consulta_api.py` | Consultas reais e simuladas. |
+| `src/main.py` | Processamento do CSV e armazenamento dos resultados. |
+| `src/dashboard.py` | Interface e visualização dos dados. |
+| `src/assistente_ia.py` | Integração com a OpenRouter. |
+| `src/financeiro.py` | Cálculos de custos, economia e retorno. |
+| `tests/test_radar.py` | Testes automatizados. |
 
-`data/resultado_simulado.csv` contém 10 entradas: 5 sucessos, 1 duplicado, 2 inválidos, 1 não encontrado e 1 pendente por falha temporária. São 4 registros para revisão. Distribuição dos sucessos: RJ 2, SP 2, PR 1. Os cinco cadastros simulados são fictícios, associados a CNPJs da amostra original; não representam a situação cadastral real. Nenhuma disponibilidade real foi verificada nesta revisão.
+## Estimativa financeira
 
-## Estimativa de benefício
+O cenário mensal considera 500 CNPJs, 8 minutos de consulta manual por registro, 5 minutos adicionais de retrabalho em 10% dos registros, custo do analista de R$ 70/h e 3 horas de coordenação a R$ 110/h.
 
-Atual: 500 × 8 / 60 = 66,67 h de consulta; 50 × 5 / 60 = 4,17 h extras; mais 3 h de coordenação = 73,83 h. Custo: (66,67 + 4,17) × R$ 70 + 3 × R$ 110 = R$ 5.288,33 (sem arredondamento intermediário).
+Para o cenário automatizado, estima-se 50 revisões humanas mensais de 5 minutos, 1 hora de coordenação, R$ 100 de infraestrutura e R$ 50 de IA por mês, com investimento inicial de R$ 15.000.
 
-Premissas futuras ilustrativas, não medidas: 50 revisões mensais de 5 minutos a R$ 70/h (R$ 291,67), 1 h de coordenação (R$ 110), infraestrutura R$ 100 e IA R$ 50. Assume que consultas automatizadas não exigem revisão individual adicional; estimativa inclui apenas essas atividades e custos, devendo ser validada em piloto.
-
-| Indicador | Estimativa |
+| Indicador | Valor estimado |
 |---|---:|
-| Custo futuro mensal | R$ 551,67 |
+| Custo mensal atual | R$ 5.288,33 |
+| Custo mensal futuro | R$ 551,67 |
 | Economia mensal | R$ 4.736,66 |
-| Investimento inicial | R$ 15.000,00 |
 | Benefício líquido em 12 meses | R$ 41.839,96 |
 | ROI em 12 meses | 278,93% |
 | Prazo de retorno | 3,17 meses |
 
-Economia = custo atual - futuro; benefício líquido = economia × 12 - investimento; ROI = benefício líquido / investimento × 100; prazo = investimento / economia. Valores calculados com precisão interna e exibidos arredondados. A economia representa capacidade de trabalho liberada, não necessariamente redução efetiva de folha.
+Os custos futuros são estimativas. A economia corresponde ao valor do tempo de trabalho liberado e dos custos considerados no cenário, não necessariamente à redução efetiva de despesas com pessoal.
 
-## Demonstração (até 5 minutos)
+## Testes
 
-1. Explique o problema e mostre o CSV (40 s).
-2. Processe em modo simulado e mostre os totais e pendências (1 min).
-3. Execute novamente e mostre que o total continua igual (40 s).
-4. Pergunte à IA sobre revisão e totais, se a chave estiver configurada (1 min).
-5. Mostre a estimativa financeira e explique que é uma hipótese (1 min).
+```powershell
+.\.venv\Scripts\python.exe -m unittest discover -s tests -v
+```
 
-## Limitações e próximos passos
+Os testes verificam a validação, o processamento, a reexecução, o tratamento de falhas, a integração simulada com a IA e os cálculos financeiros.
 
-Sem histórico, autenticação, processamento de grandes lotes ou validação de dígitos verificadores. Próximos passos: validar custos e tempos com Compras, verificar a integração real com a API e o modelo configurado, melhorar tratamento de limites e avaliar armazenamento histórico caso necessário. O painel deve ser executado localmente antes da entrevista. Os testes usam chamadas simuladas e não consomem tokens. Antes da apresentação, configure a chave e teste uma consulta real à IA.
+A amostra simulada contém 10 entradas: 5 sucessos, 1 duplicidade, 2 inválidas, 1 empresa não encontrada e 1 pendência. Os dados simulados não representam a situação cadastral real das empresas.
 
-## Uso de IA no desenvolvimento
+## Limitações
 
-ChatGPT foi usado na implementação e simplificação do código, documentação e elaboração de testes. Nesta revisão, os testes foram executados e o CSV foi gerado. O candidato deve revisar as decisões e executar a demonstração antes de apresentar; não se presume que tenha realizado validações ainda não feitas.
+A validação é de formato, sem cálculo dos dígitos verificadores. O processamento real depende da disponibilidade e dos limites da BrasilAPI. O CSV mantém o último relatório de cada modo, sem histórico acumulado. As respostas da IA podem conter imprecisões e não substituem a análise humana.
+
+Como evolução, é possível avaliar o desempenho e os custos com volumes maiores, aprimorar o tratamento dos limites da API e implementar um histórico de consultas caso necessário.
