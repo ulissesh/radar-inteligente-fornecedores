@@ -144,6 +144,12 @@ if not st.session_state['registros']:
 
 registros = st.session_state['registros']
 df = pd.DataFrame(registros).fillna('')
+df['data_consulta'] = (
+    pd.to_datetime(df['data_consulta'], utc=True, errors='coerce')
+    .dt.tz_convert('America/Sao_Paulo')
+    .dt.strftime('%d/%m/%Y %H:%M:%S')
+    .fillna('')
+)
 
 resumo = gerar_resumo(registros)
 exibir_resumo(resumo)
