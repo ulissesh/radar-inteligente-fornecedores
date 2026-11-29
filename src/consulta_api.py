@@ -19,7 +19,10 @@ def consultar_cnpj(cnpj):
     for tentativa in range(2):
         try:
             time.sleep(5)
-            resposta = requests.get(f'https://brasilapi.com.br/api/cnpj/v1/{cnpj}', timeout=10)
+            resposta = requests.get(
+                f'https://brasilapi.com.br/api/cnpj/v1/{cnpj}',
+                headers={'User-Agent': 'RadarFornecedores/1.0'},
+                timeout=10)
             codigo = resposta.status_code
             if codigo == 200:
                 dados = resposta.json()
@@ -32,6 +35,9 @@ def consultar_cnpj(cnpj):
             if codigo == 404:
                 return resultado('erro', 'Empresa não encontrada.')
             if codigo == 429:
+                if tentativa == 0:
+                    time.sleep(10)
+                    continue
                 return resultado('pendente', 'Limite de requisições da API.')
             if codigo < 500:
                 return resultado('erro', f'HTTP {codigo}.')
