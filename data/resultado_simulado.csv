@@ -1,0 +1,11 @@
+﻿cnpj_original,cnpj_padronizado,categoria_informada,razao_social,situacao_cadastral,data_abertura,atividade_economica,municipio,uf,data_consulta,status_processamento,motivo_erro,fonte
+33.000.167/0001-01,33000167000101,Energia,Empresa A (simulada),ATIVA,2020-01-01,Energia,Rio de Janeiro,RJ,2026-11-29T21:14:17+00:00,sucesso,,simulado
+33.592.510/0001-54,33592510000154,Mineração,Empresa B (simulada),ATIVA,2020-01-01,Mineração,Rio de Janeiro,RJ,2026-11-29T21:14:17+00:00,sucesso,,simulado
+07.526.557/0001-00,07526557000100,Bebidas,Empresa C (simulada),ATIVA,2020-01-01,Bebidas,São Paulo,SP,2026-11-29T21:14:17+00:00,sucesso,,simulado
+47.960.950/0001-21,47960950000121,Varejo,Empresa D (simulada),ATIVA,2020-01-01,Varejo,São Paulo,SP,2026-11-29T21:14:17+00:00,sucesso,,simulado
+84.429.695/0001-11,84429695000111,Equipamentos,Empresa E (simulada),ATIVA,2020-01-01,Equipamentos,Curitiba,PR,2026-11-29T21:14:17+00:00,sucesso,,simulado
+33000167000101,33000167000101,Energia,,,,,,,,duplicado,CNPJ repetido no CSV.,simulado
+12345,12345,Serviços,,,,,,,,invalido,Formato inválido.,simulado
+ABC123,ABC123,,,,,,,,,invalido,Formato inválido.,simulado
+99.999.999/9999-99,99999999999999,,,,,,,,2026-11-29T21:14:17+00:00,erro,Empresa não encontrada (simulação).,simulado
+12.ABC.345/01DE-35,12ABC34501DE35,Tecnologia,,,,,,,2026-11-29T21:14:17+00:00,pendente,Falha temporária HTTP 503 (simulação).,simulado
