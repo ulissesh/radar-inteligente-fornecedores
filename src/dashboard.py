@@ -1,3 +1,5 @@
+
+from tempfile import TemporaryDirectory
 from pathlib import Path
 import pandas as pd
 import streamlit as st
@@ -36,12 +38,6 @@ def caminho_resultado(modo):
     return RAIZ / 'data/resultado_real.csv'
 
 
-def carregar_dataframe(caminho):
-    if caminho.exists():
-        return pd.read_csv(caminho)
-    return pd.DataFrame()
-
-
 def exibir_resumo(resumo):
     st.subheader('Resumo do lote')
 
@@ -69,7 +65,7 @@ def exibir_distribuicao(df_sucessos):
         .sort_index()
     )
 
-    st.bar_chart(distribuicao)
+    st.bar_chart(distribuicao, height=300)
 
 
 def exibir_financeiro():
@@ -77,7 +73,10 @@ def exibir_financeiro():
 
     atual = calcular_cenario_manual()
     futuro = calcular_cenario_automatizado(50, 5, 1, 100, 50)
-    retorno = calcular_retorno(round(atual['custo_total'], 2), futuro['custo_total'])
+    retorno = calcular_retorno(
+        round(atual['custo_total'], 2),
+        futuro['custo_total']
+    )
 
     st.caption(
         'Premissas: 500 CNPJs/mês, 50 revisões mensais de 5 min, '
@@ -103,6 +102,13 @@ st.caption(
 
 st.divider()
 
+arquivo_csv = st.file_uploader(
+    'Selecione o arquivo de fornecedores',
+    type=['csv']
+)
+
+st.caption('Caso nenhum arquivo seja enviado, será utilizada a amostra padrão.')
+
 col1, col2 = st.columns([2, 1])
 
 with col1:
@@ -115,35 +121,65 @@ with col1:
 with col2:
     st.write('')
     st.write('')
-    processar = st.button('Processar CSV', type='primary', use_container_width=True)
+    processar = st.button(
+        'Processar CSV',
+        type='primary',
+        width='stretch'
+    )
 
 if modo == 'simulado':
-    st.warning('Dados fictícios para demonstração; não representam empresas reais.')
+    st.warning('Dados fictícios para demonstração; não representam a situação cadastral real das empresas.')
 else:
     st.info('No modo real, a consulta depende da disponibilidade e do limite da BrasilAPI.')
 
 if 'registros' not in st.session_state:
     st.session_state['registros'] = []
+
 if 'modo_processado' not in st.session_state:
     st.session_state['modo_processado'] = None
 
 if processar:
+    st.session_state['registros'] = []
+    st.session_state['modo_processado'] = None
+
     with st.spinner('Processando fornecedores...'):
-        caminho_entrada = RAIZ / 'data/fornecedores.csv'
         consulta = consulta_simulada if modo == 'simulado' else consultar_cnpj
 
-        registros = processar_fornecedores(caminho_entrada, consulta, modo)
-        salvar_resultados(registros, caminho_resultado(modo))
+        try:
+            with TemporaryDirectory() as pasta:
+                if arquivo_csv is not None:
+                    caminho_entrada = Path(pasta) / 'fornecedores.csv'
+                    caminho_entrada.write_bytes(arquivo_csv.getvalue())
+                else:
+                    caminho_entrada = RAIZ / 'data/fornecedores.csv'
 
-        st.session_state['registros'] = registros
-        st.session_state['modo_processado'] = modo
+                registros = processar_fornecedores(
+                    caminho_entrada,
+                    consulta,
+                    modo
+                )
+
+            salvar_resultados(registros, caminho_resultado(modo))
+
+            st.session_state['registros'] = registros
+            st.session_state['modo_processado'] = modo
+
+        except (ValueError, OSError) as erro:
+            st.error(f'Não foi possível processar o CSV: {erro}')
+            st.stop()
 
 if not st.session_state['registros']:
     st.info('Selecione a fonte de dados e clique em "Processar CSV" para visualizar os resultados.')
     st.stop()
 
 registros = st.session_state['registros']
+
+st.caption(
+    f"Modo do último processamento: {st.session_state['modo_processado']}"
+)
+
 df = pd.DataFrame(registros).fillna('')
+
 df['data_consulta'] = (
     pd.to_datetime(df['data_consulta'], utc=True, errors='coerce')
     .dt.tz_convert('America/Sao_Paulo')
@@ -165,7 +201,7 @@ colunas_relatorio = [
     'razao_social',
     'situacao_cadastral',
     'data_abertura',
-    'atividade_principal',
+    'atividade_economica',
     'municipio',
     'uf',
     'data_consulta',
@@ -175,9 +211,15 @@ colunas_relatorio = [
 ]
 
 colunas_existentes = [c for c in colunas_relatorio if c in df.columns]
-st.dataframe(df[colunas_existentes], use_container_width=True, hide_index=True)
+
+st.dataframe(
+    df[colunas_existentes],
+    width='stretch',
+    hide_index=True
+)
 
 arquivo_saida = caminho_resultado(st.session_state['modo_processado'])
+
 if arquivo_saida.exists():
     with open(arquivo_saida, 'rb') as arquivo:
         st.download_button(
@@ -196,12 +238,18 @@ st.divider()
 
 st.subheader('Registros para revisão')
 
-df_revisao = df[df['status_processamento'].isin(['invalido', 'erro', 'pendente'])]
+df_revisao = df[
+    df['status_processamento'].isin(['invalido', 'erro', 'pendente'])
+]
 
 if df_revisao.empty:
     st.success('Não há registros pendentes de revisão.')
 else:
-    st.dataframe(df_revisao[colunas_existentes], use_container_width=True, hide_index=True)
+    st.dataframe(
+        df_revisao[colunas_existentes],
+        width='stretch',
+        hide_index=True
+    )
 
 st.divider()
 
@@ -218,6 +266,7 @@ pergunta = st.selectbox(
 if st.button('Consultar IA'):
     with st.spinner('Consultando IA...'):
         resposta = perguntar_ia(pergunta, registros)
+
     st.info(resposta)
 
 st.divider()
