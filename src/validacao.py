@@ -9,7 +9,4 @@ def padronizar_cnpj(cnpj):
 
 
 def validar_cnpj(cnpj):
-    if len(cnpj) == 14 and cnpj.isalnum() and cnpj.isascii():
-        return  True
-    else: 
-        return False
+    return len(cnpj) == 14 and cnpj.isalnum() and cnpj.isascii()
