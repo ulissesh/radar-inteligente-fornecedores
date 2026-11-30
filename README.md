@@ -34,14 +34,16 @@ O arquivo `.env` não deve ser versionado. O processamento de CNPJs funciona ind
 .\.venv\Scripts\python.exe -m streamlit run src/dashboard.py
 ```
 
-O painel utiliza o arquivo `data/fornecedores.csv`, que deve conter a coluna `cnpj` e, opcionalmente, `categoria_informada`.
+O painel utiliza o arquivo `data/fornecedores.csv`, que deve conter a coluna `cnpj` e `categoria_informada`.
+
+Também é possível enviar um CSV pelo próprio painel, seguindo a mesma estrutura de colunas. Caso nenhum arquivo seja enviado, será utilizada a amostra padrão. Para consultar novos fornecedores, utilize o modo real.
 
 Selecione o modo de processamento e clique em **Processar CSV**:
 
 - **Simulado:** utiliza respostas fictícias, sem consultar a BrasilAPI.
 - **Real:** consulta os dados cadastrais na BrasilAPI.
 
-O painel apresenta o relatório consolidado, os totais por situação de processamento, a distribuição por estado, os registros para revisão, o assistente de IA e a estimativa financeira. O relatório pode ser exportado em CSV.
+O painel apresenta o relatório concreto, os totais por situação de processamento, distribuição por estado, registros para revisão, assistente de IA e a estimativa financeira. O relatório pode ser exportado em CSV.
 
 ## Funcionamento e decisões técnicas
 
@@ -58,6 +60,10 @@ O painel apresenta o relatório consolidado, os totais por situação de process
 O assistente utiliza os dados processados para elaborar respostas sobre os totais e os registros que precisam de revisão. As instruções do modelo restringem as respostas aos dados fornecidos, orientam a indicação de informações ausentes e proíbem a aprovação ou reprovação de fornecedores.
 
 Os relatórios são armazenados em `data/resultado_simulado.csv` e `data/resultado_real.csv`. Ao abrir o painel, o relatório salvo do modo selecionado é carregado sem uma nova consulta à API.
+
+Na versão atual, os resultados são exibidos após clicar em **Processar CSV** e permanecem disponíveis durante a sessão do painel.
+
+As requisições à BrasilAPI utilizam um cabeçalho `User-Agent` personalizado para identificar a aplicação.
 
 ## Estrutura do código
 
@@ -86,7 +92,7 @@ Para o cenário automatizado, estima-se 50 revisões humanas mensais de 5 minuto
 | ROI em 12 meses | 278,93% |
 | Prazo de retorno | 3,17 meses |
 
-Os custos futuros são estimativas. A economia corresponde ao valor do tempo de trabalho liberado e dos custos considerados no cenário, não necessariamente à redução efetiva de despesas com pessoal.
+Os custos futuros são estimativas. 
 
 ## Testes
 
@@ -96,10 +102,15 @@ Os custos futuros são estimativas. A economia corresponde ao valor do tempo de 
 
 Os testes verificam a validação, o processamento, a reexecução, o tratamento de falhas, a integração simulada com a IA e os cálculos financeiros.
 
+Na versão atual, a suíte automatizada foi simplificada para quatro testes: padronização, validação, processamento do lote simulado e custo do cenário manual. 
+
 A amostra simulada contém 10 entradas: 5 sucessos, 1 duplicidade, 2 inválidas, 1 empresa não encontrada e 1 pendência. Os dados simulados não representam a situação cadastral real das empresas.
 
 ## Limitações
 
-A validação é de formato, sem cálculo dos dígitos verificadores. O processamento real depende da disponibilidade e dos limites da BrasilAPI. O CSV mantém o último relatório de cada modo, sem histórico acumulado. As respostas da IA podem conter imprecisões e não substituem a análise humana.
+A validação é de formato, sem cálculo dos dígitos verificadores. O processamento real depende da disponibilidade e dos limites da BrasilAPI. O CSV mantém o último relatório de cada modo, sem histórico acumulado. As respostas da IA podem conter imprecisões e não substituem a análise humana, utilizando recursos free da Openrouter.
 
-Como evolução, é possível avaliar o desempenho e os custos com volumes maiores, aprimorar o tratamento dos limites da API e implementar um histórico de consultas caso necessário.
+
+## Desenvolvimento
+
+O desenvolvimento contou com o apoio de ferramentas de inteligência artificial, utilizadas na elaboração e revisão do código, na investigação de problemas técnicos e na documentação. As soluções foram ajustadas aos requisitos do desafio e verificadas por meio de testes automatizados e manuais.
