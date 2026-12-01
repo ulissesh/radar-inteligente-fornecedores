@@ -114,3 +114,11 @@ A validação é de formato, sem cálculo dos dígitos verificadores. O processa
 ## Desenvolvimento
 
 O desenvolvimento contou com o apoio de ferramentas de inteligência artificial, utilizadas na elaboração e revisão do código, na investigação de problemas técnicos e na documentação. As soluções foram ajustadas aos requisitos do desafio e verificadas por meio de testes automatizados e manuais.
+
+## Demonstração online
+
+A aplicação está disponível na web através do Streamlit
+Community Cloud, permitindo sua utilização diretamente
+pelo navegador, sem necessidade de instalação local.
+
+[Acessar Radar Inteligente de Fornecedores](https://radar-inteligente-fornecedores-ulissesh.streamlit.app/)
