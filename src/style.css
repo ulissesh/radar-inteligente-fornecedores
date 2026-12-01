@@ -1,0 +1,123 @@
+html,
+[data-testid="stMain"] {
+    scroll-behavior: smooth;
+}
+
+.block-container {
+    padding-top: 2rem;
+    padding-bottom: 2rem;
+    max-width: 1200px;
+}
+
+.radar-header {
+    background: linear-gradient(135deg, #14283f, #1f3b5b);
+    color: white;
+    padding: 32px;
+    border-radius: 14px;
+    border: 1px solid #223b57;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.08);
+}
+
+.radar-header h1 {
+    color: white;
+    font-size: 32px;
+    margin: 0 0 10px 0;
+}
+
+.radar-header p {
+    color: #dbe7f3;
+    margin: 0;
+    font-size: 15px;
+    line-height: 1.6;
+}
+
+.radar-menu {
+    position: sticky;
+    top: 0.5rem;
+    z-index: 999;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 20px;
+    background-color: #14283f;
+    padding: 14px 18px;
+    border-radius: 10px;
+    margin-top: 18px;
+    margin-bottom: 12px;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.08);
+}
+
+.radar-menu a {
+    color: white;
+    text-decoration: none;
+    font-weight: 600;
+    font-size: 14px;
+}
+
+.radar-menu a:hover {
+    color: #7dd3fc;
+}
+
+.menu-espaco {
+    height: 10px;
+}
+
+h2, h3, #inicio {
+    scroll-margin-top: 90px;
+}
+
+[data-testid="stMetric"] {
+    background-color: #ffffff;
+    border: 1px solid #dbe3ec;
+    border-radius: 12px;
+    padding: 16px;
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.04);
+}
+
+[data-testid="stMetricLabel"] {
+    font-weight: 600;
+}
+
+[data-testid="stMetricValue"] {
+    font-size: 1.7rem;
+    color: #14283f;
+}
+
+.stButton button {
+    background-color: #2563eb;
+    color: white;
+    border-radius: 8px;
+    border: none;
+    font-weight: 600;
+}
+
+.stButton button:hover {
+    background-color: #1d4ed8;
+    color: white;
+}
+
+div[data-baseweb="select"] > div {
+    border-radius: 8px;
+}
+
+section[data-testid="stFileUploader"] {
+    border: 1px dashed #94a3b8;
+    border-radius: 10px;
+    padding: 10px;
+    background-color: #f8fafc;
+}
+
+@media (max-width: 768px) {
+    .radar-header {
+        padding: 22px;
+    }
+
+    .radar-header h1 {
+        font-size: 24px;
+    }
+
+    .radar-menu {
+        gap: 12px;
+        font-size: 13px;
+    }
+}

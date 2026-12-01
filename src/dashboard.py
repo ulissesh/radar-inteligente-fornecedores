@@ -19,17 +19,12 @@ st.set_page_config(
     layout='wide'
 )
 
-st.markdown("""
-<style>
-.block-container {
-    padding-top: 2rem;
-    padding-bottom: 2rem;
-}
-[data-testid="stMetricValue"] {
-    font-size: 1.7rem;
-}
-</style>
-""", unsafe_allow_html=True)
+css = (RAIZ / 'src/style.css').read_text(encoding='utf-8')
+
+st.markdown(
+    f'<style>{css}</style>',
+    unsafe_allow_html=True
+)
 
 
 def caminho_resultado(modo):
@@ -39,7 +34,7 @@ def caminho_resultado(modo):
 
 
 def exibir_resumo(resumo):
-    st.subheader('Resumo do lote')
+    st.subheader('Visão geral', anchor='visao-geral')
 
     c1, c2, c3, c4, c5, c6 = st.columns(6)
 
@@ -52,7 +47,7 @@ def exibir_resumo(resumo):
 
 
 def exibir_distribuicao(df_sucessos):
-    st.subheader('Distribuição por estado (sucessos)')
+    st.subheader('Distribuição por estado', anchor='distribuicao')
 
     if df_sucessos.empty:
         st.info('Não há registros com sucesso para exibir no gráfico.')
@@ -69,10 +64,14 @@ def exibir_distribuicao(df_sucessos):
 
 
 def exibir_financeiro():
-    st.subheader('Estimativa de benefício mensal')
+    st.subheader(
+        'Estimativa de benefício mensal',
+        anchor='financeiro'
+    )
 
     atual = calcular_cenario_manual()
     futuro = calcular_cenario_automatizado(50, 5, 1, 100, 50)
+
     retorno = calcular_retorno(
         round(atual['custo_total'], 2),
         futuro['custo_total']
@@ -94,43 +93,72 @@ def exibir_financeiro():
     c6.metric('Prazo de retorno', f"{retorno['payback']:.2f} meses")
 
 
-st.title('Radar Inteligente de Fornecedores')
-st.caption(
-    'Protótipo para automatizar consultas cadastrais de fornecedores '
-    'e apoiar a área de Compras com um resultado consolidado.'
-)
+menu = st.empty()
+
+caminho_logo = RAIZ / 'src/assets/logo.png'
+
+col_esquerda, col_direita = st.columns([5, 1])
+
+with col_esquerda:
+    st.markdown("""
+    <div class="radar-header" id="inicio">
+        <h1>Radar Inteligente de Fornecedores</h1>
+        <p>
+            Automatize consultas cadastrais, identifique pendências
+            e transforme dados em informações para a área de Compras.
+        </p>
+    </div>
+    """, unsafe_allow_html=True)
+
+with col_direita:
+    st.image(str(caminho_logo), width=140)
 
 st.divider()
 
-arquivo_csv = st.file_uploader(
-    'Selecione o arquivo de fornecedores',
-    type=['csv']
+st.subheader('Iniciar processamento')
+
+tipo = st.radio(
+    'Tipo de consulta',
+    ['Dados fictícios', 'Dados reais'],
+    horizontal=True
 )
 
-st.caption('Caso nenhum arquivo seja enviado, será utilizada a amostra padrão.')
+modo = 'simulado' if tipo == 'Dados fictícios' else 'real'
 
-col1, col2 = st.columns([2, 1])
+arquivo_csv = None
 
-with col1:
-    modo = st.radio(
-        'Fonte dos dados',
-        ['simulado', 'real'],
+if modo == 'real':
+    origem = st.radio(
+        'Origem dos dados',
+        ['Dados do repositório', 'Upload de arquivo'],
         horizontal=True
     )
 
-with col2:
-    st.write('')
-    st.write('')
-    processar = st.button(
-        'Processar CSV',
-        type='primary',
-        width='stretch'
+    if origem == 'Upload de arquivo':
+        arquivo_csv = st.file_uploader(
+            'Selecione o arquivo de fornecedores',
+            type=['csv']
+        )
+    else:
+        st.caption(
+            'Será utilizada a planilha padrão do repositório.'
+        )
+
+    st.info(
+        'A consulta real depende da disponibilidade da BrasilAPI.'
     )
 
-if modo == 'simulado':
-    st.warning('Dados fictícios para demonstração; não representam a situação cadastral real das empresas.')
 else:
-    st.info('No modo real, a consulta depende da disponibilidade e do limite da BrasilAPI.')
+    st.info(
+        'Modo demonstração: utiliza a amostra padrão '
+        'com respostas cadastrais fictícias.'
+    )
+
+processar = st.button(
+    'Processar fornecedores',
+    type='primary',
+    width='stretch'
+)
 
 if 'registros' not in st.session_state:
     st.session_state['registros'] = []
@@ -139,6 +167,12 @@ if 'modo_processado' not in st.session_state:
     st.session_state['modo_processado'] = None
 
 if processar:
+
+    if modo == 'real' and origem == 'Upload de arquivo':
+        if arquivo_csv is None:
+            st.warning('Selecione um arquivo CSV antes de processar.')
+            st.stop()
+
     st.session_state['registros'] = []
     st.session_state['modo_processado'] = None
 
@@ -169,14 +203,33 @@ if processar:
             st.stop()
 
 if not st.session_state['registros']:
-    st.info('Selecione a fonte de dados e clique em "Processar CSV" para visualizar os resultados.')
     st.stop()
+
+menu.markdown("""
+<nav class="radar-menu">
+    <a href="#inicio" target="_self">Início</a>
+    <a href="#visao-geral" target="_self">Visão geral</a>
+    <a href="#fornecedores" target="_self">Fornecedores</a>
+    <a href="#distribuicao" target="_self">Distribuição</a>
+    <a href="#pendencias" target="_self">Pendências</a>
+    <a href="#assistente" target="_self">Assistente IA</a>
+    <a href="#financeiro" target="_self">Financeiro</a>
+</nav>
+<div class="menu-espaco"></div>
+""", unsafe_allow_html=True)
+
+st.success('Processamento concluído!')
 
 registros = st.session_state['registros']
 
 st.caption(
     f"Modo do último processamento: {st.session_state['modo_processado']}"
 )
+
+if st.session_state['modo_processado'] == 'simulado':
+    st.warning(
+        'Os resultados exibidos são fictícios e destinados à demonstração.'
+    )
 
 df = pd.DataFrame(registros).fillna('')
 
@@ -192,7 +245,10 @@ exibir_resumo(resumo)
 
 st.divider()
 
-st.subheader('Relatório de fornecedores')
+st.subheader(
+    'Relatório de fornecedores',
+    anchor='fornecedores'
+)
 
 colunas_relatorio = [
     'cnpj_original',
@@ -220,14 +276,16 @@ st.dataframe(
 
 arquivo_saida = caminho_resultado(st.session_state['modo_processado'])
 
-if arquivo_saida.exists():
-    with open(arquivo_saida, 'rb') as arquivo:
-        st.download_button(
-            label='Baixar CSV',
-            data=arquivo,
-            file_name=arquivo_saida.name,
-            mime='text/csv'
-        )
+csv_download = pd.DataFrame(registros).to_csv(
+    index=False
+).encode('utf-8-sig')
+
+st.download_button(
+    label='Baixar CSV',
+    data=csv_download,
+    file_name=arquivo_saida.name,
+    mime='text/csv'
+)
 
 st.divider()
 
@@ -236,7 +294,7 @@ exibir_distribuicao(df_sucessos)
 
 st.divider()
 
-st.subheader('Registros para revisão')
+st.subheader('Registros para revisão', anchor='pendencias')
 
 df_revisao = df[
     df['status_processamento'].isin(['invalido', 'erro', 'pendente'])
@@ -253,7 +311,7 @@ else:
 
 st.divider()
 
-st.subheader('Assistente de IA')
+st.subheader('Assistente de IA', anchor='assistente')
 
 pergunta = st.selectbox(
     'Escolha uma pergunta',
