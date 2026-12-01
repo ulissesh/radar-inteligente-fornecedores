@@ -105,7 +105,7 @@ with col_esquerda:
         <h1>Radar Inteligente de Fornecedores</h1>
         <p>
             Automatize consultas cadastrais, identifique pendências
-            e transforme dados em informações para a área de Compras.
+            e transforme dados em informações.
         </p>
     </div>
     """, unsafe_allow_html=True)
