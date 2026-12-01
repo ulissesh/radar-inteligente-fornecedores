@@ -139,9 +139,19 @@ if modo == 'real':
             'Selecione o arquivo de fornecedores',
             type=['csv']
         )
+
+        st.caption(
+            'Envie um arquivo CSV contendo a coluna obrigatória "cnpj". '
+            'Os CNPJs podem ser informados com ou sem pontuação, '
+            'por exemplo: 12.345.678/0001-01 ou 12345678000101.'
+        )
+
     else:
         st.caption(
-            'Será utilizada a planilha padrão do repositório.'
+            'Utiliza o arquivo padrão armazenado em uma pasta interna da aplicação. '
+            'Futuramente, essa origem poderá ser configurada para acessar '
+            'um diretório corporativo, facilitando a automação da coleta '
+            'e do processamento dos dados.'
         )
 
     st.info(
